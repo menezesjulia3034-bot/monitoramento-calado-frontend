@@ -1,0 +1,97 @@
+{
+  "measurements": {
+    "arrival": {
+      "0": {
+        "calado_medio": 5.31,
+        "incerteza_expandida": 0.04,
+        "k": 2,
+        "n_frames": 900,
+        "n_efetivo": 8,
+        "janela_s": 30,
+        "fps": 30,
+        "frames_validos_pct": 87,
+        "estado": "concluido",
+        "serie": [
+          {
+            "tempo_s": 0,
+            "calado": 5.3
+          },
+          {
+            "tempo_s": 5,
+            "calado": 5.32
+          },
+          {
+            "tempo_s": 10,
+            "calado": 5.31
+          },
+          {
+            "tempo_s": 15,
+            "calado": 5.33
+          },
+          {
+            "tempo_s": 20,
+            "calado": 5.32
+          },
+          {
+            "tempo_s": 25,
+            "calado": 5.3
+          },
+          {
+            "tempo_s": 30,
+            "calado": 5.31
+          }
+        ],
+        "histograma": [
+          {
+            "faixa": "5,29",
+            "frequencia": 83
+          },
+          {
+            "faixa": "5,30",
+            "frequencia": 190
+          },
+          {
+            "faixa": "5,31",
+            "frequencia": 242
+          },
+          {
+            "faixa": "5,32",
+            "frequencia": 186
+          },
+          {
+            "faixa": "5,33",
+            "frequencia": 82
+          }
+        ],
+        "modelo_versao": "fixture-1",
+        "modo_execucao": "nuvem",
+        "hash_video": "0000000000000000000000000000000000000000000000000000000000000000",
+        "estado_do_mar": 2
+      }
+    },
+    "departure": {
+      "0": {
+        "calado_medio": 5.31,
+        "incerteza_expandida": 0.04,
+        "k": 2,
+        "n_frames": 900,
+        "n_efetivo": 8,
+        "janela_s": 30,
+        "fps": 30,
+        "frames_validos_pct": 42,
+        "estado": "inconclusivo",
+        "serie": [],
+        "histograma": [],
+        "modelo_versao": "fixture-1",
+        "modo_execucao": "nuvem",
+        "hash_video": "0000000000000000000000000000000000000000000000000000000000000000",
+        "estado_do_mar": 2
+      }
+    }
+  },
+  "consolidation": {
+    "displacement": 19320,
+    "cargo": 8460,
+    "uncertainty": 32
+  }
+}

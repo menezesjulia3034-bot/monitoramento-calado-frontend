@@ -1,22 +1,29 @@
-const database = new Promise((resolve, reject) => {
-  const request = indexedDB.open('draftline-media', 2)
-  request.onupgradeneeded = event => {
-    const store = event.oldVersion === 0
-      ? request.result.createObjectStore('files', { keyPath: 'id' })
-      : request.transaction.objectStore('files')
-    store.createIndex('bySurvey', 'surveyId')
-  }
-  request.onsuccess = () => {
-    request.result.onversionchange = () => request.result.close()
-    resolve(request.result)
-  }
-  request.onblocked = () => reject(new Error('Feche outras abas do Draftline para atualizar o armazenamento local.'))
-  request.onerror = () => reject(request.error)
-})
-database.catch(() => {})
+let database
+function openDatabase() {
+  database ||= new Promise((resolve, reject) => {
+    const request = indexedDB.open('draftline-media', 2)
+    request.onupgradeneeded = event => {
+      const store = event.oldVersion === 0
+        ? request.result.createObjectStore('files', { keyPath: 'id' })
+        : request.transaction.objectStore('files')
+      if (!store.indexNames.contains('bySurvey')) store.createIndex('bySurvey', 'surveyId')
+    }
+    request.onsuccess = () => {
+      request.result.onversionchange = () => { request.result.close(); database = null }
+      resolve(request.result)
+    }
+    request.onblocked = () => {
+      database = null
+      reject(new Error('Feche outras abas do Draftline para atualizar o armazenamento local.'))
+      request.onsuccess = () => request.result.close()
+    }
+    request.onerror = () => { database = null; reject(request.error) }
+  })
+  return database
+}
 
 async function operation(mode, action) {
-  const db = await database
+  const db = await openDatabase()
   return new Promise((resolve, reject) => {
     const transaction = db.transaction('files', mode)
     const request = action(transaction.objectStore('files'))
@@ -52,7 +59,7 @@ export function removeMedia(id) {
   return operation('readwrite', store => store.delete(id))
 }
 
-export function durationOf(file) {
+export function durationOf(file, recordedDuration) {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video')
     const url = URL.createObjectURL(file)
@@ -61,7 +68,7 @@ export function durationOf(file) {
       clearTimeout(timeout)
       video.onloadedmetadata = null
       video.onerror = null
-      const duration = video.duration
+      const duration = Number.isFinite(video.duration) ? video.duration : recordedDuration
       URL.revokeObjectURL(url)
       video.removeAttribute('src')
       if (error || !Number.isFinite(duration)) reject(error || new Error('Duração indisponível neste navegador.'))

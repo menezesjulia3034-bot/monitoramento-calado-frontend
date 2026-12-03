@@ -14,19 +14,26 @@ export function makeId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('')
 }
 
-export function emptySurvey(user) {
+export function emptySurvey() {
   const condition = () => ({ drafts: Array(6).fill(''), density: '', fuels: [{ type: '', quantity: '' }], ...Object.fromEntries(Object.keys(amounts).map(key => [key, ''])) })
   return {
     id: 'DL-' + makeId().slice(0, 8).toUpperCase(),
-    shipId: '', portId: '', responsible: user.name, terminal: '', operation: '', notes: '',
+    shipId: '', portId: '', responsibleId: '', terminal: '', operation: '', notes: '',
     date: '', status: statuses[0], arrival: condition(), departure: condition(), manuals: {},
   }
 }
 
-// Provisional demonstration rule. Production must use the approved inventory formula.
+export function tankTotal(tanks) {
+  return tanks.reduce((total, tank) => total + (Number(tank.quantity) || 0), 0)
+}
+
+export function declaredAmount(condition, key) {
+  if (key === 'ballast' && condition.ballastTanks?.length) return tankTotal(condition.ballastTanks)
+  return condition[key]
+}
+
 export function totalDeclared(condition) {
-  const values = [...Object.keys(amounts).map(key => condition[key]), ...condition.fuels.map(fuel => fuel.quantity)]
-  return values.reduce((total, value) => total + (Number(value) || 0), 0)
+  return Object.keys(amounts).reduce((total, key) => total + (Number(declaredAmount(condition, key)) || 0), tankTotal(condition.fuels))
 }
 
 export function canManage(actor, target) {

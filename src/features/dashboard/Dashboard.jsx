@@ -1,10 +1,10 @@
 import React, { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, Anchor, ArrowUpRight, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText, Plus, Ship, Waves } from 'lucide-react'
+import { Activity, Anchor, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText, Plus, Ship } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Badge, Empty, Select } from '../ui.jsx'
-import { dateLabel, statuses } from '../services/domain.js'
-import { surveyNames } from './surveys.jsx'
+import { Badge, Empty, Select } from '../../components/ui.jsx'
+import { dateLabel, statuses } from '../../services/domain.js'
+import { surveyNames } from '../surveys/Surveys.jsx'
 
 export function Dashboard({ data, user }) {
   const [months, setMonths] = useState(6)
@@ -33,23 +33,25 @@ export function Dashboard({ data, user }) {
   return <div className="dashboard">
     <section className="dashboard-hero">
       <div className="hero-body">
-        <span className="hero-label"><Waves size={17} aria-hidden="true" /> Monitoramento de calado</span>
         <h1>Olá, {user.name.trim().split(/\s+/)[0]}.</h1>
-        <p>Acompanhe suas vistorias, medições e relatórios.</p>
+        <p>Vistorias, medições e relatórios de calado em um só painel.</p>
         <Link className="primary" to="/vistorias/nova"><Plus size={20} /> Nova vistoria</Link>
       </div>
-      <p className="hero-slogan">Precision in<br />every measurement.</p>
+
     </section>
     <div className="metric-grid" aria-label="Indicadores de operação">
       {metrics.map(([label, value, Icon, tone, path]) => <Link className={'metric ' + tone} to={path} key={label}>
         <span className="metric-icon"><Icon size={21} aria-hidden="true" /></span>
-        <ArrowUpRight className="metric-arrow" size={17} aria-hidden="true" />
         <strong>{value}</strong><span>{label}</span>
       </Link>)}
     </div>
+      <section className="panel quick-panel">
+        <div className="section-heading"><h2>Ações rápidas</h2></div>
+        <div className="quick-grid">{quick.map(([label, Icon, path]) => <Link to={path} key={label}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link>)}</div>
+      </section>
     <div className="dashboard-grid">
       <section className="panel dashboard-chart">
-        <div className="section-heading"><div><h2><ChartNoAxesCombined size={20} /> Panorama das vistorias</h2><p>Registros por mês da vistoria</p></div>
+        <div className="section-heading"><div><h2><ChartNoAxesCombined size={20} /> Evolução das vistorias</h2><p>Quantidade de vistorias por mês</p></div>
           <Select aria-label="Período do panorama" value={months} onChange={event => setMonths(Number(event.target.value))}><option value={6}>Últimos 6 meses</option><option value={12}>Últimos 12 meses</option></Select>
         </div>
         {chart.some(item => item.count) ? <div className="chart">
@@ -58,9 +60,9 @@ export function Dashboard({ data, user }) {
               <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3985D8" stopOpacity={0.42} /><stop offset="100%" stopColor="#3985D8" stopOpacity={0.03} /></linearGradient></defs>
               <CartesianGrid vertical={false} stroke="#e0ebf6" strokeDasharray="3 4" />
               <XAxis dataKey="month" tick={{ fontSize: 12 }} minTickGap={14} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} width={30} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} width={38} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip labelStyle={{ color: '#10243F' }} />
-              <Area type="monotone" dataKey="count" name="Vistorias" fill={'url(#' + fillId + ')'} stroke="#2269b6" strokeWidth={2.5} activeDot={{ r: 5 }} isAnimationActive={false} />
+              <Area type="linear" dot={{ r: 3, strokeWidth: 2, fill: '#FFFFFF' }} dataKey="count" name="Vistorias" fill={'url(#' + fillId + ')'} stroke="#2269b6" strokeWidth={2.5} activeDot={{ r: 5 }} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div> : <Empty icon={ChartNoAxesCombined}>Nenhuma vistoria com data neste período.</Empty>}
@@ -69,16 +71,12 @@ export function Dashboard({ data, user }) {
         <div className="section-heading"><h2><Ship size={20} /> Últimas vistorias</h2><Link to="/vistorias">Ver todas</Link></div>
         {sorted.length ? <ul className="latest-list">{sorted.slice(0, 4).map(item => {
           const { ship, port } = surveyNames(data, item)
-          return <li key={item.id}><Link to={'/vistorias/' + item.id}><div><strong>{ship === '—' ? item.id : ship}</strong><small>{port} · {dateLabel(item.date)}</small></div><Badge>{item.status}</Badge><ArrowUpRight size={16} aria-hidden="true" /></Link></li>
+          return <li key={item.id}><Link to={'/vistorias/' + item.id}><div><strong>{ship === '—' ? item.id : ship}</strong><small>{port} · {dateLabel(item.date)}</small></div><Badge>{item.status}</Badge></Link></li>
         })}</ul> : <Empty icon={ClipboardCheck} action={<Link className="secondary" to="/vistorias/nova">Criar primeira vistoria</Link>}>Ainda não há vistorias registradas.</Empty>}
-      </section>
-      <section className="panel quick-panel">
-        <div className="section-heading"><h2>Ações rápidas</h2></div>
-        <div className="quick-grid">{quick.map(([label, Icon, path]) => <Link to={path} key={label}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link>)}</div>
       </section>
       <section className="panel activity-panel">
         <div className="section-heading"><h2><Activity size={20} /> Atividade recente</h2></div>
-        {data.notices.length ? <ul className="activity-list">{data.notices.slice(0, 5).map(item => <li key={item.id}><span />{item.path ? <Link to={item.path}>{item.message}</Link> : item.message}{item.at && <small>{dateLabel(item.at)}</small>}</li>)}</ul> : <p className="activity-empty">Ainda não há notificações de atividade para seu perfil.</p>}
+        {data.notices.length ? <ul className="activity-list">{data.notices.slice(0, 5).map(item => <li key={item.id}><span />{item.path ? <Link to={item.path}>{item.message}</Link> : item.message}{item.at && <small>{dateLabel(item.at)}</small>}</li>)}</ul> : <Empty icon={Activity}>As atualizações das suas vistorias e dos cadastros aparecem aqui.</Empty>}
       </section>
     </div>
   </div>

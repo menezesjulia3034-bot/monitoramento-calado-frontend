@@ -1,33 +1,14 @@
-import { makeId, canManage, emptySurvey, statuses } from './domain.js'
+import { professionalRecord } from './responsibility.js'
+import { makeId, canManage, statuses } from './domain.js'
 
-const users = [
-  { id: 'super', name: 'Camila Martins', email: 'super@draftline.demo', role: 'super', job: 'Coordenação marítima', identifier: 'DL-001', status: 'active' },
-  { id: 'admin', name: 'Rafael Lima', email: 'admin@draftline.demo', role: 'admin', job: 'Analista de operações', identifier: 'DL-002', status: 'active' },
-  { id: 'operator', name: 'Mariana Costa', email: 'medicao@draftline.demo', role: 'surveyor', job: 'Vistoriadora naval', identifier: 'DL-003', status: 'active' },
-  { id: 'pending', name: 'João Nascimento', email: 'joao@draftline.demo', role: 'surveyor', job: 'Vistoriador', identifier: 'DL-004', status: 'pending', requestedAt: '2026-12-02' },
-]
+import { storeMedia as saveLocalAttachment, removeMedia, mediaFor } from './media.js'
+import { checkSurvey, normalizeSurvey, profileDetails, ranges, within } from '../utils/validation.js'
+import seed from '../mocks/catalog.json' with { type: 'json' }
+import example from '../mocks/measurement.json' with { type: 'json' }
 
 function startingData() {
-  const ships = [
-    { id: 'ship1', name: 'Atlântico Sul', imo: '9385217', flag: 'Brasil' },
-    { id: 'ship2', name: 'Ocean Meridian', imo: '9723815', flag: 'Panamá' },
-    { id: 'ship3', name: 'Costa Marítima', imo: '9654923', flag: 'Brasil' },
-  ]
-  const ports = [
-    { id: 'port1', name: 'Porto do Pecém', code: 'BRPEC', location: 'São Gonçalo do Amarante, CE' },
-    { id: 'port2', name: 'Porto de Santos', code: 'BRSSZ', location: 'Santos, SP' },
-    { id: 'port3', name: 'Porto do Mucuripe', code: 'BRFOR', location: 'Fortaleza, CE' },
-  ]
-  const surveys = [statuses[2], statuses[1], statuses[0], statuses[3]].map((status, index) => ({
-    ...emptySurvey(users[2]), id: 'DL-2026-' + (104 - index), date: '2026-12-0' + (2 - Math.floor(index / 2)) + 'T09:30',
-    shipId: ships[index % 3].id, portId: ports[index % 3].id, terminal: 'Berço 1', operation: 'Carregamento',
-    status,
-    signature: index === 3 ? {
-      name: 'Mariana Costa', date: '2026-12-01T09:30:00', demo: true,
-      ship: ships[index % 3].name, port: ports[index % 3].name,
-    } : null,
-  }))
-  return { users, ships, ports, surveys, notices: [] }
+  const data = structuredClone(seed)
+  return { ...data, notices: [], accountLabelsUpdated: true }
 }
 
 const dataKey = 'draftline.demo.data.v1'
@@ -46,10 +27,32 @@ function publicUser(user) {
   const { passwordHash, passwordSalt, demoPassword: legacyPassword, demoToken, demoTokenUntil, ...profile } = user
   return profile
 }
-if (!localStorage.getItem(dataKey)) localStorage.setItem(dataKey, JSON.stringify(startingData()))
 
 function read() {
-  return JSON.parse(localStorage.getItem(dataKey))
+  const saved = localStorage.getItem(dataKey)
+  if (!saved) return startingData()
+  const data = JSON.parse(saved)
+  if (data.accountLabelsUpdated) return data
+  // Match only the original seed labels. Preserve user edits and signed historical documents.
+  const hashName = value => Array.from(value || '').reduce((hash, char) => Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0, 2166136261)
+  const oldNames = { super: 504460568, admin: 2362017137, operator: 1974823084, pending: 3500076359 }
+  for (const user of data.users) {
+    const original = seed.users.find(item => item.id === user.id && item.email === user.email)
+    if (original && hashName(user.name) === oldNames[user.id]) user.name = original.name
+  }
+  const originalOperator = seed.users.find(user => user.id === 'operator')
+  for (const survey of data.surveys) {
+    if (!seed.surveys.some(item => item.id === survey.id)) continue
+    if (hashName(survey.responsible) === oldNames.operator && !survey.signature?.hash) survey.responsible = originalOperator.name
+    if (survey.signature?.demo && !survey.signature.hash && hashName(survey.signature.name) === oldNames.operator) {
+      survey.signature.name = originalOperator.name
+    }
+  }
+  const notices = (data.notices || []).map(notice => {
+    if (!notice.message.startsWith('Resultado demonstrativo disponível para ')) return notice
+    return { ...notice, message: notice.message.replace('Resultado demonstrativo', 'Resultado de referência') }
+  })
+  return { ...data, notices, accountLabelsUpdated: true }
 }
 
 function change(update) {
@@ -64,18 +67,35 @@ function addNotice(data, userId, message, path) {
 }
 
 function requireUser() {
-  const user = read().users.find(item => item.id === sessionStorage.getItem(sessionKey) && item.status === 'active')
+  const user = read().users.find(item => item.id === (localStorage.getItem(sessionKey) || sessionStorage.getItem(sessionKey)) && item.status === 'active')
   if (!user) throw new Error('Entre com uma conta ativa para continuar.')
   return user
 }
 
+function requireCatalogAccess(kind) {
+  if (requireUser().role === 'surveyor' || !['ships', 'ports'].includes(kind)) throw new Error('Ação indisponível.')
+}
+
+function saveProfileDetails(data, id, values) {
+  const details = profileDetails(values)
+  if (data.users.some(item => item.id !== id && item.identifier?.toLowerCase() === details.identifier.toLowerCase())) {
+    throw new Error('Esse identificador já está cadastrado.')
+  }
+  Object.assign(data.users.find(item => item.id === id), details)
+}
+
+function eligibleProfessional(user) {
+  return user.status === 'active' && user.name?.trim() && !seed.users.some(example => example.id === user.id && example.name === user.name)
+}
+
 export const demo = {
   mode: 'demo',
+  configured: true,
   currentUser() {
-    const user = read().users.find(item => item.id === sessionStorage.getItem(sessionKey) && item.status === 'active')
+    const user = read().users.find(item => item.id === (localStorage.getItem(sessionKey) || sessionStorage.getItem(sessionKey)) && item.status === 'active')
     return user ? publicUser(user) : null
   },
-  async login(email, password) {
+  async authenticate(email, password) {
     const user = read().users.find(item => item.email === email.trim().toLowerCase())
     const matches = user?.passwordHash
       ? await derivePassword(password, user.passwordSalt) === user.passwordHash
@@ -83,9 +103,14 @@ export const demo = {
     if (!user || user.status !== 'active' || !matches) {
       throw new Error('Credenciais inválidas ou conta sem acesso ativo.')
     }
-    sessionStorage.setItem(sessionKey, user.id)
+    return user
+  },
+  async login(email, password) {
+    const user = await demo.authenticate(email, password)
+    localStorage.setItem(sessionKey, user.id)
   },
   logout() {
+    localStorage.removeItem(sessionKey)
     sessionStorage.removeItem(sessionKey)
   },
   async requestAccess(values) {
@@ -124,15 +149,31 @@ export const demo = {
   },
   snapshot() {
     const actor = requireUser()
-    const { users: records, notices, ...data } = read()
+    const { users: records, notices, surveys, ...data } = read()
     return {
       ...data,
+      surveyResponsibles: records.filter(eligibleProfessional).map(({ id, name, job }) => ({ id, name, job })),
+      surveys: surveys.map(survey => survey.id === 'DL-2026-104' && !survey.document
+        ? { ...survey, document: { consolidation: example.consolidation, demo: true }, measurements: survey.measurements || example.measurements }
+        : survey),
       users: actor.role === 'surveyor' ? [] : records.map(user => ({
         ...publicUser(user),
         demoToken: user.status === 'invited' && canManage(actor, user) ? user.demoToken : undefined,
       })),
       notices: notices.filter(item => item.userId === actor.id),
     }
+  },
+  updateProfile(values) {
+    const actor = requireUser()
+    change(data => saveProfileDetails(data, actor.id, values))
+  },
+  editUser(id, values) {
+    const actor = requireUser()
+    change(data => {
+      const target = data.users.find(item => item.id === id)
+      if (!target || !canManage(actor, target)) throw new Error('Ação indisponível para este perfil.')
+      saveProfileDetails(data, id, values)
+    })
   },
   updateUser(id, action) {
     const actor = requireUser()
@@ -155,28 +196,80 @@ export const demo = {
       addNotice(data, actor.id, descriptions[action] + target.name + '.', '/usuarios')
     })
   },
-  saveCatalog(kind, values) {
-    if (requireUser().role === 'surveyor' || !['ships', 'ports'].includes(kind)) throw new Error('Ação indisponível.')
+  async saveCatalog(kind, values, file) {
+    requireCatalogAccess(kind)
+    const old = values.hydrostatics
+    if (kind === 'ships' && file) {
+      const id = makeId()
+      await saveLocalAttachment({ id, surveyId: 'hydrostatics', file, name: file.name })
+      values = { ...values, hydrostatics: { id, name: file.name } }
+    }
+    try {
+      change(data => {
+        const records = data[kind]
+        const key = kind === 'ships' ? 'imo' : 'code'
+        if (records.some(item => item.id !== values.id && item[key].toLowerCase() === values[key].toLowerCase())) throw new Error('Esse identificador já está cadastrado.')
+        const index = records.findIndex(item => item.id === values.id)
+        if (index < 0) records.push({ ...values, id: makeId() })
+        else records[index] = values
+      })
+    } catch (error) {
+      if (file && values.hydrostatics?.id !== old?.id) await removeMedia(values.hydrostatics.id).catch(() => {})
+      throw error
+    }
+    if (file && old?.id) await removeMedia(old.id).catch(() => {})
+  },
+  async hydrostatics(record) {
+    requireUser()
+    const files = await mediaFor('hydrostatics')
+    const file = files.find(item => item.id === record.hydrostatics?.id)
+    if (!file) throw new Error('Arquivo indisponível neste navegador.')
+    return file.file || new Blob([file.bytes], { type: file.mimeType })
+  },
+  deleteCatalog(kind, id) {
+    requireCatalogAccess(kind)
     change(data => {
-      const records = data[kind]
-      const key = kind === 'ships' ? 'imo' : 'code'
-      if (records.some(item => item.id !== values.id && item[key].toLowerCase() === values[key].toLowerCase())) throw new Error('Esse identificador já está cadastrado.')
-      const index = records.findIndex(item => item.id === values.id)
-      if (index < 0) records.push({ ...values, id: makeId() })
-      else records[index] = values
+      const reference = kind === 'ships' ? 'shipId' : 'portId'
+      if (data.surveys.some(survey => survey[reference] === id)) throw new Error('Este cadastro está vinculado a uma vistoria.')
+      data[kind] = data[kind].filter(record => record.id !== id)
     })
+  },
+  processing(id) {
+    requireUser()
+    const survey = read().surveys.find(item => item.id === id)
+    if (!survey) throw new Error('Vistoria indisponível.')
+    const measurements = survey.measurements || (id === 'DL-2026-104' ? example.measurements : {})
+    return { estado: survey.processingState || (survey.status === statuses[1] ? 'na_fila' : 'concluido'), measurements }
   },
   saveSurvey(survey) {
     const actor = requireUser()
+    survey = normalizeSurvey(survey)
+    checkSurvey(survey, survey.status === statuses[1])
     change(data => {
+      if (survey.status === statuses[1] && (!data.ships.some(item => item.id === survey.shipId) || !data.ports.some(item => item.id === survey.portId))) throw new Error('Selecione um navio e porto cadastrados.')
       const index = data.surveys.findIndex(item => item.id === survey.id)
+      const professional = data.users.find(item => item.id === survey.responsibleId && eligibleProfessional(item))
+      if (survey.responsibleId && !professional) throw new Error('Selecione um responsável com cadastro profissional ativo.')
+      const { responsibleSnapshot, ...record } = survey
+      survey = { ...record, responsible: professional?.name || '' }
+      if (professional) {
+        const profile = professionalRecord(professional)
+        survey.responsibleSnapshot = survey.status === statuses[1] ? profile : { id: profile.id, name: profile.name, job: profile.job }
+      }
+      if (survey.status === statuses[1]) {
+        survey = { ...survey, status: statuses[2], processingState: 'concluido', demoResult: true,
+          measurements: structuredClone(example.measurements),
+          document: { consolidation: example.consolidation, demo: true } }
+      } else if (survey.status !== statuses[0]) {
+        throw new Error('Situação inválida para salvar a vistoria.')
+      }
       if (index < 0) data.surveys.unshift(survey)
       else {
         if (data.surveys[index].status !== statuses[0]) throw new Error('Somente rascunhos podem ser editados.')
         data.surveys[index] = survey
       }
       const path = '/vistorias/' + survey.id
-      if (survey.status === statuses[1]) addNotice(data, actor.id, survey.id + ' foi encaminhada para processamento local.', path)
+      if (survey.demoResult) addNotice(data, actor.id, 'Resultado de referência disponível para ' + survey.id + '.', path)
       else if (index < 0) addNotice(data, actor.id, 'Rascunho criado para ' + survey.id + '.', path)
     })
   },
@@ -184,22 +277,33 @@ export const demo = {
     requireUser()
     change(data => {
       const survey = data.surveys.find(item => item.id === id)
-      if (!survey || ![statuses[1], statuses[2]].includes(survey.status) || !Number.isFinite(value) || value < 0) throw new Error('Leitura indisponível para edição.')
+      if (!survey || ![statuses[1], statuses[2]].includes(survey.status) || !/^(arrival|departure):[0-5]$/.test(key) || !within(value, ranges.draft)) throw new Error('Leitura indisponível para edição.')
       survey.manuals[key] = value
     })
   },
-  sign(id, name) {
+  async sign(id, { password, drawing, accepted }) {
     const actor = requireUser()
+    if (!accepted || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(drawing || '')) throw new Error('Desenhe a assinatura e marque o aceite.')
+    await demo.authenticate(actor.email, password)
+    const snapshot = read()
+    const original = snapshot.surveys.find(item => item.id === id)
+    if (!original || original.status !== statuses[2]) throw new Error('Relatório indisponível para assinatura.')
+    const date = new Date().toISOString()
+    const shipRecord = snapshot.ships.find(item => item.id === original.shipId)
+    const portRecord = snapshot.ports.find(item => item.id === original.portId)
+    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(JSON.stringify({ original, shipRecord, portRecord, date, drawing, actor: actor.id })))
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+
     change(data => {
       const survey = data.surveys.find(item => item.id === id)
-      if (!survey || survey.status !== statuses[2] || name.trim() !== actor.name) throw new Error('Digite o nome exibido no perfil para confirmar a assinatura local.')
+      if (requireUser().id !== actor.id || JSON.stringify(survey) !== JSON.stringify(original)) throw new Error('A vistoria mudou. Revise o relatório antes de assinar.')
       survey.status = statuses[3]
       survey.signature = {
         name: actor.name,
-        date: new Date().toISOString(),
+        job: actor.job,
+        date, hash, drawing,
         demo: true,
-        ship: data.ships.find(item => item.id === survey.shipId)?.name,
-        port: data.ports.find(item => item.id === survey.portId)?.name,
+        shipRecord, portRecord, ship: shipRecord?.name, port: portRecord?.name,
       }
       addNotice(data, actor.id, 'Relatório local assinado para ' + id + '.', '/vistorias/' + id + '/relatorio')
     })

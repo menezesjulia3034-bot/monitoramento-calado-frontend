@@ -1,0 +1,10 @@
+import React from 'react'
+import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Empty } from '../../components/ui.jsx'
+
+const timeFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 })
+
+export function MeasurementCharts({ result }) {
+  return <div className="chart-grid"><section className="panel"><h2>Leituras por frame</h2>{result?.series?.length ? <div className="chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}><ComposedChart data={result.series} margin={{ top: 8, right: 12, bottom: 12, left: 9 }} accessibilityLayer><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="time" minTickGap={22} label={{ value: 'Tempo (s)', position: 'insideBottom', offset: -6 }} /><YAxis width={60} label={{ value: 'Calado (m)', angle: -90, position: 'insideLeft' }} /><Tooltip labelFormatter={value => timeFormat.format(value) + ' s'} /><Legend verticalAlign="top" /><Area dataKey="band" name="Faixa ±U (m)" stroke="none" fill="#DCE5EF" /><Line dataKey="draft" name="Calado (m)" stroke="#244C80" strokeWidth={2.5} dot={false} /></ComposedChart></ResponsiveContainer></div> : <Empty>Série temporal indisponível.</Empty>}</section>
+    <section className="panel"><h2>Histograma de leituras</h2>{result?.histogram?.length ? <div className="chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}><BarChart data={result.histogram} margin={{ top: 8, right: 10, bottom: 12, left: 10 }} accessibilityLayer><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="bin" minTickGap={22} label={{ value: 'Calado (m)', position: 'insideBottom', offset: -6 }} /><YAxis width={53} allowDecimals={false} label={{ value: 'Frames', angle: -90, position: 'insideLeft' }} /><Tooltip /><Legend verticalAlign="top" /><Bar dataKey="count" name="Frequência (frames)" fill="#3985D8" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div> : <Empty>Histograma indisponível.</Empty>}</section></div>
+}

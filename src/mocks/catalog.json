@@ -1,0 +1,423 @@
+{
+  "users": [
+    {
+      "id": "super",
+      "name": "Supervisão",
+      "email": "super@draftline.demo",
+      "role": "super",
+      "job": "Coordenação marítima",
+      "identifier": "DL-001",
+      "status": "active"
+    },
+    {
+      "id": "admin",
+      "name": "Administração",
+      "email": "admin@draftline.demo",
+      "role": "admin",
+      "job": "Analista de operações",
+      "identifier": "DL-002",
+      "status": "active"
+    },
+    {
+      "id": "operator",
+      "name": "Medição",
+      "email": "medicao@draftline.demo",
+      "role": "surveyor",
+      "job": "Vistoriadora naval",
+      "identifier": "DL-003",
+      "status": "active"
+    },
+    {
+      "id": "pending",
+      "name": "Solicitante",
+      "email": "joao@draftline.demo",
+      "role": "surveyor",
+      "job": "Vistoriador",
+      "identifier": "DL-004",
+      "status": "pending",
+      "requestedAt": "2026-12-02"
+    }
+  ],
+  "ships": [
+    {
+      "id": "ship1",
+      "name": "Atlântico Sul",
+      "imo": "9385217",
+      "flag": "Brasil"
+    },
+    {
+      "id": "ship2",
+      "name": "Ocean Meridian",
+      "imo": "9723815",
+      "flag": "Panamá"
+    },
+    {
+      "id": "ship3",
+      "name": "Costa Marítima",
+      "imo": "9654923",
+      "flag": "Brasil"
+    }
+  ],
+  "ports": [
+    {
+      "id": "port1",
+      "name": "Porto do Pecém",
+      "code": "BRPEC",
+      "location": "São Gonçalo do Amarante, CE"
+    },
+    {
+      "id": "port2",
+      "name": "Porto de Santos",
+      "code": "BRSSZ",
+      "location": "Santos, SP"
+    },
+    {
+      "id": "port3",
+      "name": "Porto do Mucuripe",
+      "code": "BRFOR",
+      "location": "Fortaleza, CE"
+    }
+  ],
+  "surveys": [
+    {
+      "id": "DL-2026-104",
+      "shipId": "ship1",
+      "portId": "port1",
+      "responsible": "Medição",
+      "terminal": "Berço 1",
+      "operation": "Carregamento",
+      "notes": "",
+      "date": "2026-12-02T09:30",
+      "status": "Aguardando assinatura",
+      "arrival": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "departure": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "manuals": {},
+      "signature": null,
+      "document": {
+        "demo": true,
+        "consolidation": {
+          "displacement": 19320,
+          "cargo": 8460,
+          "uncertainty": 32
+        }
+      },
+      "measurements": {
+        "arrival": {
+          "0": {
+            "calado_medio": 5.31,
+            "incerteza_expandida": 0.04,
+            "k": 2,
+            "n_frames": 900,
+            "n_efetivo": 8,
+            "janela_s": 30,
+            "fps": 30,
+            "frames_validos_pct": 87,
+            "estado": "concluido",
+            "serie": [
+              {
+                "tempo_s": 0,
+                "calado": 5.3
+              },
+              {
+                "tempo_s": 5,
+                "calado": 5.32
+              },
+              {
+                "tempo_s": 10,
+                "calado": 5.31
+              },
+              {
+                "tempo_s": 15,
+                "calado": 5.33
+              },
+              {
+                "tempo_s": 20,
+                "calado": 5.32
+              },
+              {
+                "tempo_s": 25,
+                "calado": 5.3
+              },
+              {
+                "tempo_s": 30,
+                "calado": 5.31
+              }
+            ],
+            "histograma": [
+              {
+                "faixa": "5,29",
+                "frequencia": 83
+              },
+              {
+                "faixa": "5,30",
+                "frequencia": 190
+              },
+              {
+                "faixa": "5,31",
+                "frequencia": 242
+              },
+              {
+                "faixa": "5,32",
+                "frequencia": 186
+              },
+              {
+                "faixa": "5,33",
+                "frequencia": 82
+              }
+            ],
+            "modelo_versao": "fixture-1",
+            "modo_execucao": "nuvem",
+            "hash_video": "0000000000000000000000000000000000000000000000000000000000000000",
+            "estado_do_mar": 2
+          }
+        },
+        "departure": {
+          "0": {
+            "calado_medio": 5.31,
+            "incerteza_expandida": 0.04,
+            "k": 2,
+            "n_frames": 900,
+            "n_efetivo": 8,
+            "janela_s": 30,
+            "fps": 30,
+            "frames_validos_pct": 42,
+            "estado": "inconclusivo",
+            "serie": [],
+            "histograma": [],
+            "modelo_versao": "fixture-1",
+            "modo_execucao": "nuvem",
+            "hash_video": "0000000000000000000000000000000000000000000000000000000000000000",
+            "estado_do_mar": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "DL-2026-103",
+      "shipId": "ship2",
+      "portId": "port2",
+      "responsible": "Medição",
+      "terminal": "Berço 1",
+      "operation": "Carregamento",
+      "notes": "",
+      "date": "2026-12-02T09:30",
+      "status": "Processando",
+      "arrival": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "departure": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "manuals": {},
+      "signature": null
+    },
+    {
+      "id": "DL-2026-102",
+      "shipId": "ship3",
+      "portId": "port3",
+      "responsible": "Medição",
+      "terminal": "Berço 1",
+      "operation": "Carregamento",
+      "notes": "",
+      "date": "2026-12-01T09:30",
+      "status": "Rascunho",
+      "arrival": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "departure": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "manuals": {},
+      "signature": null
+    },
+    {
+      "id": "DL-2026-101",
+      "shipId": "ship1",
+      "portId": "port1",
+      "responsible": "Medição",
+      "terminal": "Berço 1",
+      "operation": "Carregamento",
+      "notes": "",
+      "date": "2026-12-01T09:30",
+      "status": "Assinada",
+      "arrival": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "departure": {
+        "drafts": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "density": "",
+        "fuels": [
+          {
+            "type": "",
+            "quantity": ""
+          }
+        ],
+        "ballast": "",
+        "water": "",
+        "supplies": "",
+        "constant": "",
+        "cargo": ""
+      },
+      "manuals": {},
+      "signature": {
+        "name": "Medição",
+        "date": "2026-12-01T09:30:00",
+        "demo": true,
+        "ship": "Atlântico Sul",
+        "port": "Porto do Pecém"
+      },
+      "document": {
+        "demo": true,
+        "consolidation": {
+          "displacement": 19320,
+          "cargo": 8460,
+          "uncertainty": 32
+        }
+      }
+    }
+  ]
+}
