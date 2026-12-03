@@ -201,3 +201,24 @@ test('associação explícita congela nome e cargo e não atribui registro sem v
     ['Responsável pela vistoria', 'Profissional sem cargo'], ['Cargo do responsável', 'Cargo não informado'],
   ])
 })
+
+test('entrada administrativa usa o perfil existente e respeita a persistência escolhida', async () => {
+  const key = 'draftline.demo.session'
+  services.logout()
+  await assert.rejects(services.login('medicao@draftline.demo', password, { administrative: true }), /reservado a administradores/)
+  assert.equal(services.currentUser(), null)
+  await services.login('medicao@draftline.demo', password, { remember: false })
+  assert.equal(services.currentUser().role, 'surveyor')
+  assert.equal(localStorage.getItem(key), null)
+  assert.equal(sessionStorage.getItem(key), 'operator')
+  services.logout()
+  await services.login('admin@draftline.demo', password, { administrative: true })
+  assert.equal(services.currentUser().role, 'admin')
+  assert.equal(localStorage.getItem(key), 'admin')
+  assert.equal(sessionStorage.getItem(key), null)
+  services.logout()
+  await services.login('super@draftline.demo', password, { administrative: true, remember: false })
+  assert.equal(services.currentUser().role, 'super')
+  assert.equal(sessionStorage.getItem(key), 'super')
+  services.logout()
+})

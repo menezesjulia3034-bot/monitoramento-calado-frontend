@@ -105,9 +105,13 @@ export const demo = {
     }
     return user
   },
-  async login(email, password) {
+  async login(email, password, { remember = true, administrative = false } = {}) {
     const user = await demo.authenticate(email, password)
-    localStorage.setItem(sessionKey, user.id)
+    if (administrative && !['admin', 'super'].includes(user.role)) throw new Error('O acesso administrativo é reservado a administradores. Para seu perfil, use Entrar.')
+    const storage = remember ? localStorage : sessionStorage
+    const otherStorage = remember ? sessionStorage : localStorage
+    storage.setItem(sessionKey, user.id)
+    otherStorage.removeItem(sessionKey)
   },
   logout() {
     localStorage.removeItem(sessionKey)

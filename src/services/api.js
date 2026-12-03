@@ -1,4 +1,4 @@
-import { confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { firebaseAuth, firebaseReady } from './firebase.js'
 
 import { profileDetails } from '../utils/validation.js'
@@ -69,11 +69,16 @@ export const api = {
       throw error
     }
   },
-  async login(email, password) {
+  async login(email, password, { remember = true, administrative = false } = {}) {
     if (!api.configured) throw new Error('Configure a API e o Firebase Auth para entrar no ambiente operacional.')
-    await authAction(auth => signInWithEmailAndPassword(auth, email.trim(), password))
+    await authAction(async auth => {
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
+      await signInWithEmailAndPassword(auth, email.trim(), password)
+    })
     try {
-      if (!await api.currentUser()) throw new Error('Sua conta ainda não tem acesso ativo.')
+      const profile = await api.currentUser()
+      if (!profile) throw new Error('Sua conta ainda não tem acesso ativo.')
+      if (administrative && !['admin', 'super'].includes(profile.role)) throw new Error('O acesso administrativo é reservado a administradores. Para seu perfil, use Entrar.')
     } catch (error) {
       await api.logout()
       throw error
